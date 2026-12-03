@@ -99,7 +99,7 @@ function LocationPicker({latitude, longitude, address, onPick, onAddressChange})
     <MapContainer className="location-picker-map" center={mapCenter} zoom={hasPoint?16:12} scrollWheelZoom>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
       <RecenterMap position={mapCenter} zoom={hasPoint?16:12}/>
-      <MapClickHandler onPick={(lat,lng)=>onPick(lat,lng,'')}/>
+      <MapClickHandler onPick={(lat,lng)=>{onAddressChange('Emplacement choisi sur la carte');onPick(lat,lng,'Emplacement choisi sur la carte');}}/>
       {hasPoint&&<Marker position={[latitude,longitude]} icon={markerIcon(false)}><Popup>Emplacement exact sélectionné</Popup></Marker>}
     </MapContainer>
     {hasPoint&&<p className="picked-coordinates"><MapPin size={14}/> Point sélectionné sur la carte</p>}
@@ -110,6 +110,7 @@ function OverviewMap({reports}) {
   useEffect(()=>{if(reports.length)setCenter(roundedPosition(reports[0].latitude,reports[0].longitude));},[reports]);
   return <MapContainer className="feed-overview-map" center={center} zoom={reports.length?12:11} scrollWheelZoom>
     <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
+    <RecenterMap position={center} zoom={reports.length?12:11}/>
     {reports.map(r=><Marker key={r.id} position={roundedPosition(r.latitude,r.longitude)} icon={markerIcon(r.category==='Crime grave')}><Popup><div className="map-popup"><strong>{r.title}</strong><span>{r.category}</span><p>{r.area||'Lieu non précisé'}</p><small>Position approximative</small></div></Popup></Marker>)}
   </MapContainer>;
 }
