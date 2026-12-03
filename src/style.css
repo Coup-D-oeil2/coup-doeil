@@ -49,3 +49,13 @@
 .location-search input{flex:1;min-width:0;height:38px;border:0;background:transparent;color:#fff;outline:0;font-size:12px}
 .location-search .primary{white-space:nowrap}
 @media(max-width:700px){.feed-map-block{padding:12px;margin:17px 0 20px}.feed-overview-map{height:270px}.location-search{flex-wrap:wrap}.location-search input{min-width:calc(100% - 35px)}.location-search .primary{width:100%}}
+
+
+/* Résultats de recherche d'adresses réelles */
+.address-results{display:flex;flex-direction:column;gap:5px;padding:7px;background:#0b1729;border:1px solid #344660;border-radius:11px;max-height:260px;overflow-y:auto}
+.address-result{display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 12px;text-align:left;background:#13243b;border:1px solid transparent;border-radius:8px;color:#dce7f5;cursor:pointer}
+.address-result:hover,.address-result:focus-visible{background:#1b3454;border-color:#58749b;outline:none}
+.address-result>svg{flex-shrink:0;margin-top:2px;color:#ff737a}
+.address-result span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.address-result strong{font-size:12px;line-height:1.45;font-weight:700}
+.address-result small{font-size:10px;color:#91a7c3}
