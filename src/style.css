@@ -25,3 +25,14 @@
 .severe-warning p{font-size:11px;line-height:1.6;margin:6px 0 0;color:#ffd2d4}
 .severe-warning a{color:white;font-weight:800;text-decoration:underline}
 @media(max-width:700px){.reports-map{height:62vh;min-height:340px}.location-picker-map{height:260px}.map-legend{gap:10px}.mobile-nav button{min-width:58px}}
+
+/* Recherche d'adresse et création depuis la carte */
+.map-workspace{display:flex;flex-direction:column;gap:10px}
+.map-search{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 13px;background:#111e33;border:1px solid #344660;border-radius:11px;color:#91a7c3}
+.map-search>svg{width:18px;flex-shrink:0}
+.map-search input{flex:1;min-width:0;height:38px;border:0;outline:0;background:transparent;color:#fff;font-size:13px}
+.map-search .primary{white-space:nowrap}
+.map-search-error{margin:0;color:#ff9da1;font-size:12px}
+.map-hint{margin:0;color:#9eb0ca;font-size:11px;line-height:1.6}
+.map-popup .primary{margin-top:7px;cursor:pointer}
+@media(max-width:700px){.map-search{flex-wrap:wrap}.map-search input{min-width:calc(100% - 40px)}.map-search .primary{width:100%}}
