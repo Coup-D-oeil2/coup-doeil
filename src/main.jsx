@@ -95,7 +95,7 @@ function LocationPicker({latitude, longitude, address, onPick, onAddressChange})
   const [mapCenter,setMapCenter]=useState(hasPoint?[latitude,longitude]:[48.8566,2.3522]);
   useEffect(()=>{if(hasPoint)setMapCenter([latitude,longitude]);},[latitude,longitude,hasPoint]);
   async function findAddress(e){
-    e.preventDefault();
+    e?.preventDefault();
     if(!query.trim()){setError('Saisis une adresse, une rue ou un nom de lieu.');return;}
     setSearching(true);setError('');setResults([]);
     try{
@@ -111,10 +111,10 @@ function LocationPicker({latitude, longitude, address, onPick, onAddressChange})
     setMapCenter([Number(lat),Number(lng)]);setQuery(result.label);setResults([]);setError('');
   }
   return <div className="location-picker">
-    <form className="location-search" onSubmit={findAddress}>
-      <MapPin/><input aria-label="Adresse du signalement" value={query} onChange={e=>{setQuery(e.target.value);onAddressChange(e.target.value);setResults([]);}} placeholder="Ex. : 12 rue de la Paix, Paris"/>
-      <button className="primary compact" type="submit" disabled={searching}>{searching?'Recherche…':'Trouver le lieu'}</button>
-    </form>
+    <div className="location-search">
+      <MapPin/><input aria-label="Adresse du signalement" value={query} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();findAddress();}}} onChange={e=>{setQuery(e.target.value);onAddressChange(e.target.value);setResults([]);}} placeholder="Ex. : 12 rue de la Paix, Paris"/>
+      <button className="primary compact" type="button" onClick={()=>findAddress()} disabled={searching}>{searching?'Recherche…':'Trouver le lieu'}</button>
+    </div>
     {error&&<p className="map-search-error">{error}</p>}
     {results.length>0&&<div className="address-results" role="listbox" aria-label="Adresses trouvées">{results.map((result,index)=><button type="button" role="option" aria-selected="false" className="address-result" key={result.properties?.osm_id||index} onClick={()=>chooseAddress(result)}><MapPin size={16}/><span><strong>{result.label}</strong><small>{result.properties?.country||'France'}{result.properties?.type?' · '+result.properties.type:''}</small></span></button>)}</div>}
     <MapContainer className="location-picker-map" center={mapCenter} zoom={hasPoint?16:12} scrollWheelZoom>
