@@ -36,3 +36,16 @@
 .map-hint{margin:0;color:#9eb0ca;font-size:11px;line-height:1.6}
 .map-popup .primary{margin-top:7px;cursor:pointer}
 @media(max-width:700px){.map-search{flex-wrap:wrap}.map-search input{min-width:calc(100% - 40px)}.map-search .primary{width:100%}}
+
+/* Carte intégrée aux signalements et recherche d'adresse */
+.feed-map-block{margin:22px 0 25px;padding:17px;background:#101e33;border:1px solid #2a4161;border-radius:15px}
+.feed-map-heading{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.feed-map-heading strong{font:700 14px Montserrat,sans-serif;color:#f4f7fc}
+.feed-map-heading span{font-size:11px;color:#91a7c3}
+.feed-overview-map{width:100%;height:330px;border:1px solid #2a4161;border-radius:11px;z-index:1;overflow:hidden}
+.location-picker{display:flex;flex-direction:column;gap:10px}
+.location-search{display:flex;align-items:center;gap:9px;padding:8px 10px 8px 12px;background:#0d192c;border:1px solid #344660;border-radius:10px;color:#91a7c3}
+.location-search>svg{width:18px;flex-shrink:0}
+.location-search input{flex:1;min-width:0;height:38px;border:0;background:transparent;color:#fff;outline:0;font-size:12px}
+.location-search .primary{white-space:nowrap}
+@media(max-width:700px){.feed-map-block{padding:12px;margin:17px 0 20px}.feed-overview-map{height:270px}.location-search{flex-wrap:wrap}.location-search input{min-width:calc(100% - 35px)}.location-search .primary{width:100%}}
