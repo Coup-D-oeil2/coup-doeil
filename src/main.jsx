@@ -57,6 +57,24 @@ function App(){
  <footer className="app-footer">© 2026 Coup d’œil · Communauté · Vigilance · Prévention</footer><nav className="mobile-nav"><button onClick={()=>setPage('feed')}><List/>Signalements</button><button onClick={()=>setPage('map')}><MapIcon/>Carte</button><button onClick={()=>{setEditing(null);setForm(emptyForm);setPhoto(null);setPage('create')}}><Plus/>Signaler</button><button onClick={()=>setPage('profile')}><UserRound/>Compte</button></nav><Notice notice={notice}/></main>;
 }
 
+async function searchRealAddresses(query) {
+  const endpoint='https://photon.komoot.io/api/?q='+encodeURIComponent(query.trim())+'&limit=8&lang=fr';
+  const response=await fetch(endpoint,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Le service de recherche est momentanément indisponible.');
+  const data=await response.json();
+  const features=(data.features||[]).filter(feature=>{
+    const coordinates=feature.geometry?.coordinates;
+    const country=feature.properties?.country;
+    return Array.isArray(coordinates)&&coordinates.length>=2&&Number.isFinite(Number(coordinates[0]))&&Number.isFinite(Number(coordinates[1]))&&(!country||/france/i.test(country));
+  });
+  return features.map(feature=>{
+    const p=feature.properties||{};
+    const street=[p.housenumber,p.street||p.name].filter(Boolean).join(' ');
+    const city=p.city||p.town||p.village||p.municipality||p.county;
+    const label=[street,p.postcode,city,p.state].filter((value,index,array)=>value&&array.indexOf(value)===index).join(', ');
+    return {...feature,label:label||p.name||'Adresse trouvée'};
+  });
+}
 function MapClickHandler({onPick}) {
   useMapEvents({ click(event) { onPick(event.latlng.lat, event.latlng.lng); } });
   return null;
@@ -72,34 +90,37 @@ function LocationPicker({latitude, longitude, address, onPick, onAddressChange})
   const [query,setQuery]=useState(address||'');
   const [searching,setSearching]=useState(false);
   const [error,setError]=useState('');
+  const [results,setResults]=useState([]);
   useEffect(()=>setQuery(address||''),[address]);
   const [mapCenter,setMapCenter]=useState(hasPoint?[latitude,longitude]:[48.8566,2.3522]);
   useEffect(()=>{if(hasPoint)setMapCenter([latitude,longitude]);},[latitude,longitude,hasPoint]);
   async function findAddress(e){
     e.preventDefault();
-    if(!query.trim()){setError('Saisis une adresse ou un nom de lieu.');return;}
-    setSearching(true);setError('');
+    if(!query.trim()){setError('Saisis une adresse, une rue ou un nom de lieu.');return;}
+    setSearching(true);setError('');setResults([]);
     try{
-      const response=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr&q='+encodeURIComponent(query.trim()),{headers:{'Accept-Language':'fr'}});
-      if(!response.ok)throw new Error('Recherche indisponible pour le moment.');
-      const results=await response.json();
-      if(!results.length)throw new Error('Adresse introuvable. Essaie avec le numéro, la rue et la ville.');
-      const result=results[0],lat=Number(result.lat),lng=Number(result.lon);
-      const label=result.display_name.split(',').slice(0,3).join(',').trim();
-      onAddressChange(label);onPick(lat,lng,label);setMapCenter([lat,lng]);setQuery(label);
+      const matches=await searchRealAddresses(query);
+      if(!matches.length)throw new Error('Aucune adresse trouvée en France. Essaie avec le numéro, la rue et la ville.');
+      setResults(matches);
     }catch(err){setError(err.message||'Impossible de trouver cette adresse.');}
     finally{setSearching(false);}
   }
+  function chooseAddress(result){
+    const [lng,lat]=result.geometry.coordinates;
+    onAddressChange(result.label);onPick(Number(lat),Number(lng),result.label);
+    setMapCenter([Number(lat),Number(lng)]);setQuery(result.label);setResults([]);setError('');
+  }
   return <div className="location-picker">
     <form className="location-search" onSubmit={findAddress}>
-      <MapPin/><input aria-label="Adresse du signalement" value={query} onChange={e=>{setQuery(e.target.value);onAddressChange(e.target.value);}} placeholder="Ex. : Mairie de Montreuil, Montreuil"/>
+      <MapPin/><input aria-label="Adresse du signalement" value={query} onChange={e=>{setQuery(e.target.value);onAddressChange(e.target.value);setResults([]);}} placeholder="Ex. : 12 rue de la Paix, Paris"/>
       <button className="primary compact" type="submit" disabled={searching}>{searching?'Recherche…':'Trouver le lieu'}</button>
     </form>
     {error&&<p className="map-search-error">{error}</p>}
+    {results.length>0&&<div className="address-results" role="listbox" aria-label="Adresses trouvées">{results.map((result,index)=><button type="button" role="option" aria-selected="false" className="address-result" key={result.properties?.osm_id||index} onClick={()=>chooseAddress(result)}><MapPin size={16}/><span><strong>{result.label}</strong><small>{result.properties?.country||'France'}{result.properties?.type?' · '+result.properties.type:''}</small></span></button>)}</div>}
     <MapContainer className="location-picker-map" center={mapCenter} zoom={hasPoint?16:12} scrollWheelZoom>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
       <RecenterMap position={mapCenter} zoom={hasPoint?16:12}/>
-      <MapClickHandler onPick={(lat,lng)=>{onAddressChange('Emplacement choisi sur la carte');onPick(lat,lng,'Emplacement choisi sur la carte');}}/>
+      <MapClickHandler onPick={(lat,lng)=>{onAddressChange('Emplacement choisi sur la carte');onPick(lat,lng,'Emplacement choisi sur la carte');setResults([]);}}/>
       {hasPoint&&<Marker position={[latitude,longitude]} icon={markerIcon(false)}><Popup>Emplacement exact sélectionné</Popup></Marker>}
     </MapContainer>
     {hasPoint&&<p className="picked-coordinates"><MapPin size={14}/> Point sélectionné sur la carte</p>}
@@ -125,24 +146,27 @@ function ReportMap({reports,onCreateAt}) {
   const [selected,setSelected]=useState(null);
   const [searching,setSearching]=useState(false);
   const [error,setError]=useState('');
+  const [results,setResults]=useState([]);
   const [mapCenter,setMapCenter]=useState(points.length?points[0]:[48.8566,2.3522]);
-  const handlePick=(latitude,longitude)=>setSelected({latitude,longitude,label:''});
+  const handlePick=(latitude,longitude)=>{setSelected({latitude,longitude,label:''});setResults([]);};
   async function findPlace(e){
-    e.preventDefault(); if(!query.trim())return;
-    setSearching(true);setError('');
+    e.preventDefault();if(!query.trim()){setError('Saisis une adresse ou un nom de lieu.');return;}
+    setSearching(true);setError('');setResults([]);
     try{
-      const response=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr&q='+encodeURIComponent(query.trim()),{headers:{'Accept-Language':'fr'}});
-      if(!response.ok)throw new Error('Recherche indisponible pour le moment.');
-      const results=await response.json();
-      if(!results.length)throw new Error('Adresse introuvable. Essaie avec une adresse plus précise.');
-      const result=results[0],latitude=Number(result.lat),longitude=Number(result.lon);
-      setMapCenter([latitude,longitude]);setSelected({latitude,longitude,label:result.display_name.split(',').slice(0,3).join(',')});
+      const matches=await searchRealAddresses(query);
+      if(!matches.length)throw new Error('Aucune adresse trouvée en France. Essaie avec une adresse plus précise.');
+      setResults(matches);
     }catch(err){setError(err.message||'Impossible de trouver cette adresse.');}
     finally{setSearching(false);}
   }
+  function choosePlace(result){
+    const [lng,lat]=result.geometry.coordinates,latitude=Number(lat),longitude=Number(lng);
+    setMapCenter([latitude,longitude]);setSelected({latitude,longitude,label:result.label});setQuery(result.label);setResults([]);setError('');
+  }
   return <div className="map-workspace">
-    <form className="map-search" onSubmit={findPlace}><MapPin/><input aria-label="Rechercher une adresse" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ex. : Mairie de Montreuil, Montreuil"/><button className="primary compact" disabled={searching}>{searching?'Recherche…':'Rechercher'}</button></form>
+    <form className="map-search" onSubmit={findPlace}><MapPin/><input aria-label="Rechercher une adresse" value={query} onChange={e=>{setQuery(e.target.value);setResults([]);}} placeholder="Ex. : 12 rue de la Paix, Paris"/><button className="primary compact" disabled={searching}>{searching?'Recherche…':'Rechercher'}</button></form>
     {error&&<p className="map-search-error">{error}</p>}
+    {results.length>0&&<div className="address-results" role="listbox" aria-label="Adresses trouvées">{results.map((result,index)=><button type="button" role="option" aria-selected="false" className="address-result" key={result.properties?.osm_id||index} onClick={()=>choosePlace(result)}><MapPin size={16}/><span><strong>{result.label}</strong><small>{result.properties?.country||'France'}{result.properties?.type?' · '+result.properties.type:''}</small></span></button>)}</div>}
     <MapContainer className="reports-map" center={mapCenter} zoom={points.length?14:12} scrollWheelZoom>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
       <RecenterMap position={mapCenter}/>
@@ -150,7 +174,7 @@ function ReportMap({reports,onCreateAt}) {
       {reports.map(r=>{const severe=r.category==='Crime grave';return <Marker key={r.id} position={roundedPosition(r.latitude,r.longitude)} icon={markerIcon(severe)}><Popup><div className="map-popup"><strong>{r.title}</strong><span className={severe?'popup-severe':''}>{r.category}{severe?' · non vérifié':''}</span><p>{r.area||'Lieu non précisé'}</p><small>{new Date(r.created_at).toLocaleDateString('fr-FR')}</small><p>{r.description||'Aucune description.'}</p><small>Position approximative</small></div></Popup></Marker>;})}
       {selected&&<Marker position={[selected.latitude,selected.longitude]} icon={markerIcon(false)}><Popup><div className="map-popup"><strong>Faire un signalement ici</strong><p>{selected.label||'Emplacement choisi sur la carte'}</p><button className="primary compact" onClick={()=>onCreateAt(selected.latitude,selected.longitude,selected.label)}>Signaler à cet endroit</button></div></Popup></Marker>}
     </MapContainer>
-    <p className="map-hint">Clique sur la carte pour poser un repère, ou recherche un lieu puis clique sur « Signaler à cet endroit ».</p>
+    <p className="map-hint">Choisis une adresse dans les résultats, puis clique sur « Signaler à cet endroit ». Tu peux aussi cliquer directement sur la carte.</p>
   </div>;
 }
 
